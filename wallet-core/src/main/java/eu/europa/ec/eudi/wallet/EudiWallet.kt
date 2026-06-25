@@ -20,6 +20,7 @@ import android.content.Context
 import androidx.annotation.RawRes
 import eu.europa.ec.eudi.iso18013.transfer.TransferManager
 import eu.europa.ec.eudi.iso18013.transfer.engagement.BleRetrievalMethod
+import eu.europa.ec.eudi.iso18013.transfer.engagement.WifiAwareRetrievalMethod
 import eu.europa.ec.eudi.iso18013.transfer.readerauth.ReaderTrustStore
 import eu.europa.ec.eudi.iso18013.transfer.readerauth.ReaderTrustStoreImpl
 import eu.europa.ec.eudi.iso18013.transfer.response.ReaderAuthPolicy
@@ -547,13 +548,20 @@ interface EudiWallet : DocumentManager, PresentationManager, DocumentStatusResol
             documentManager = documentManager,
             readerTrustStore = readerTrustStore,
             readerAuthPolicy = config.readerAuthPolicy,
-            retrievalMethods = listOf(
-                BleRetrievalMethod(
-                    peripheralServerMode = config.enableBlePeripheralMode,
-                    centralClientMode = config.enableBleCentralMode,
-                    clearBleCache = config.clearBleCache
+            retrievalMethods = buildList {
+                add(
+                    BleRetrievalMethod(
+                        peripheralServerMode = config.enableBlePeripheralMode,
+                        centralClientMode = config.enableBleCentralMode,
+                        clearBleCache = config.clearBleCache
+                    )
                 )
-            ),
+                // Advertise Wi-Fi Aware alongside BLE when enabled. The reader selects it only
+                // if it supports Wi-Fi Aware, otherwise it falls back to BLE.
+                if (config.enableWifiAware) {
+                    add(WifiAwareRetrievalMethod())
+                }
+            },
             zkSystemRepository = config.zkSystemRepository,
             zkResponsePolicy = config.zkResponsePolicy
         )

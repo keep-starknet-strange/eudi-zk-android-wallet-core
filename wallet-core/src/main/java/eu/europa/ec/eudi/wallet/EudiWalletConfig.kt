@@ -263,6 +263,8 @@ class EudiWalletConfig {
         private set
     var clearBleCache: Boolean = true
         private set
+    var enableWifiAware: Boolean = false
+        private set
     var nfcEngagementServiceClass: Class<out NfcEngagementService>? = null
         private set
 
@@ -276,11 +278,16 @@ class EudiWalletConfig {
      * - enableBlePeripheralMode: true
      * - enableBleCentralMode: false
      * - clearBleCache: true
+     * - enableWifiAware: false
      * - nfcEngagementServiceClass: null
      *
      * @param enableBlePeripheralMode whether to enable BLE peripheral mode
      * @param enableBleCentralMode whether to enable BLE central mode
      * @param clearBleCache whether to clear the BLE cache
+     * @param enableWifiAware whether to advertise Wi-Fi Aware (NAN) as an additional device
+     *   retrieval method alongside BLE. Wi-Fi Aware offers higher bandwidth for large responses
+     *   but requires both devices to support it in hardware (Android 10+). Readers that cannot
+     *   use it fall back to BLE. Defaults to `false`.
      * @param nfcEngagementServiceClass the NFC engagement service class
      * @return the [EudiWalletConfig] instance
      */
@@ -289,11 +296,13 @@ class EudiWalletConfig {
         enableBlePeripheralMode: Boolean = true,
         enableBleCentralMode: Boolean = false,
         clearBleCache: Boolean = true,
+        enableWifiAware: Boolean = false,
         nfcEngagementServiceClass: Class<out NfcEngagementService>? = null,
     ) = apply {
         this.enableBlePeripheralMode = enableBlePeripheralMode
         this.enableBleCentralMode = enableBleCentralMode
         this.clearBleCache = clearBleCache
+        this.enableWifiAware = enableWifiAware
         this.nfcEngagementServiceClass = nfcEngagementServiceClass
     }
 
