@@ -22,6 +22,7 @@ import androidx.annotation.RawRes
 import eu.europa.ec.eudi.iso18013.transfer.engagement.NfcEngagementService
 import eu.europa.ec.eudi.iso18013.transfer.readerauth.ReaderTrustStore
 import eu.europa.ec.eudi.iso18013.transfer.response.ReaderAuthPolicy
+import eu.europa.ec.eudi.iso18013.transfer.zkp.ZkResponsePolicy
 import eu.europa.ec.eudi.wallet.EudiWalletConfig.Companion.DEFAULT_DOCUMENT_MANAGER_IDENTIFIER
 import eu.europa.ec.eudi.wallet.dcapi.DCAPIConfig
 import eu.europa.ec.eudi.wallet.document.DocumentExtensions.getDefaultCreateDocumentSettings
@@ -262,6 +263,8 @@ class EudiWalletConfig {
         private set
     var clearBleCache: Boolean = true
         private set
+    var enableWifiAware: Boolean = false
+        private set
     var nfcEngagementServiceClass: Class<out NfcEngagementService>? = null
         private set
 
@@ -275,11 +278,16 @@ class EudiWalletConfig {
      * - enableBlePeripheralMode: true
      * - enableBleCentralMode: false
      * - clearBleCache: true
+     * - enableWifiAware: false
      * - nfcEngagementServiceClass: null
      *
      * @param enableBlePeripheralMode whether to enable BLE peripheral mode
      * @param enableBleCentralMode whether to enable BLE central mode
      * @param clearBleCache whether to clear the BLE cache
+     * @param enableWifiAware whether to advertise Wi-Fi Aware (NAN) as an additional device
+     *   retrieval method alongside BLE. Wi-Fi Aware offers higher bandwidth for large responses
+     *   but requires both devices to support it in hardware (Android 10+). Readers that cannot
+     *   use it fall back to BLE. Defaults to `false`.
      * @param nfcEngagementServiceClass the NFC engagement service class
      * @return the [EudiWalletConfig] instance
      */
@@ -288,11 +296,13 @@ class EudiWalletConfig {
         enableBlePeripheralMode: Boolean = true,
         enableBleCentralMode: Boolean = false,
         clearBleCache: Boolean = true,
+        enableWifiAware: Boolean = false,
         nfcEngagementServiceClass: Class<out NfcEngagementService>? = null,
     ) = apply {
         this.enableBlePeripheralMode = enableBlePeripheralMode
         this.enableBleCentralMode = enableBleCentralMode
         this.clearBleCache = clearBleCache
+        this.enableWifiAware = enableWifiAware
         this.nfcEngagementServiceClass = nfcEngagementServiceClass
     }
 
@@ -458,13 +468,33 @@ class EudiWalletConfig {
         private set
 
     /**
+     * The policy applied when a Zero-Knowledge proof cannot be produced for a requested document.
+     *
+     * - [ZkResponsePolicy.FallbackToFullDisclosure] (default, for backwards compatibility): the
+     *   requested data is disclosed in plaintext instead.
+     * - [ZkResponsePolicy.Strict]: the response fails rather than disclosing the data, so a failed
+     *   proof never degrades into unintended disclosure.
+     *
+     * @see ZkResponsePolicy
+     */
+    var zkResponsePolicy: ZkResponsePolicy = ZkResponsePolicy.FallbackToFullDisclosure
+        private set
+
+    /**
      * Configure Zero-Knowledge Proofs (ZKP) support.
      * This allows you to enable ZKP support by providing a [ZkSystemRepository].
+     *
+     * @param zkSystemRepository the ZKP system repository.
+     * @param zkResponsePolicy the behaviour when a proof cannot be produced. Defaults to
+     * [ZkResponsePolicy.FallbackToFullDisclosure]; use [ZkResponsePolicy.Strict] to fail instead of
+     * disclosing the requested data.
      */
     fun configureZkp(
-        zkSystemRepository: ZkSystemRepository
+        zkSystemRepository: ZkSystemRepository,
+        zkResponsePolicy: ZkResponsePolicy = ZkResponsePolicy.FallbackToFullDisclosure
     ) = apply {
         this.zkSystemRepository = zkSystemRepository
+        this.zkResponsePolicy = zkResponsePolicy
     }
 
     companion object {
